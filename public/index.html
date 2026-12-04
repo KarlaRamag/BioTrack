@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>BioTrack — Panel de Ingeniería Clínica</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div id="navbar"></div>
+  <p id="estado-sesion" role="status"></p>
+
+  <div class="contenedor">
+    <h1>Panel de Gestión y Trazabilidad Biomédica</h1>
+    <p class="subtitulo">Control operativo en tiempo real de dispositivos médicos, calibraciones y costos hospitalarios</p>
+
+    <!-- BARRA DE PENDIENTES AUTOMÁTICA PARA EL INGENIERO LOGUEADO -->
+    <div id="barra-pendientes" class="barra-pendientes" hidden>
+      <h3 id="titulo-pendientes">🔔 Tienes mantenimientos pendientes en tus equipos asignados</h3>
+      <div class="pendientes-lista" id="lista-pendientes"></div>
+    </div>
+
+    <!-- 1. KPIs y Semáforo -->
+    <section id="seccion-tablero">
+      <div class="kpi-grid" id="kpis"></div>
+
+      <div id="alerta-criticos" class="panel-form" style="display:none; border-left: 5px solid #dc2626; margin-bottom:24px; background:#fffafa; position:relative;">
+        <button type="button" onclick="document.getElementById('alerta-criticos').style.display='none'" 
+                style="position:absolute; top:12px; right:14px; width:auto; padding:4px 10px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; cursor:pointer; margin:0;">
+          ✕ Cerrar aviso
+        </button>
+        <h3 style="color:#b91c1c; padding-right:110px;">⚠️ Equipos con gasto de mantenimiento superior al promedio (Subconsulta SQL)</h3>
+        <ul id="lista-criticos" style="margin-bottom:0;"></ul>
+      </div>
+
+      <div class="panel-busqueda">
+        <h3>🔍 Búsqueda en tiempo real de equipos</h3>
+        <label for="buscador-keyup">Filtrar por clave, equipo, área o ingeniero titular</label>
+        <input type="search" id="buscador-keyup" placeholder="Escribe DEF-01, Monitor, IngMendoza, UCI..." autocomplete="off">
+        <p id="aviso-busqueda">Mostrando todos los equipos registrados.</p>
+      </div>
+
+      <h2>Semáforo Operativo de Equipos (Vista SQL)</h2>
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Clave</th>
+              <th>Equipo / Modelo</th>
+              <th>Riesgo</th>
+              <th>Área (Piso)</th>
+              <th>Ingeniero Titular / Suplente</th>
+              <th>Estado</th>
+              <th>Servicios / Gasto</th>
+              <th>Última Act. (Tijuana)</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-equipos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. CALENDARIO GENERAL DE MANTENIMIENTO PREVENTIVO -->
+    <section id="seccion-calendario">
+      <h2>📅 Calendario General de Mantenimiento Preventivo</h2>
+      <div class="calendario-layout">
+        <div class="calendario-box">
+          <div class="cal-header">
+            <button type="button" id="btn-mes-ant" style="padding:6px 12px;">◀ Anterior</button>
+            <strong id="cal-titulo-mes" style="font-size:17px; color:#0b2545;"></strong>
+            <button type="button" id="btn-mes-sig" style="padding:6px 12px;">Siguiente ▶</button>
+          </div>
+          <div style="font-size:12.5px; color:#64748b; margin-bottom:10px;">
+            <span class="dot-pendiente"></span> Preventivo pendiente &nbsp;&nbsp;
+            <span class="dot-completado"></span> Preventivo completado &nbsp;&nbsp;
+            (Haz clic en un día con puntito para ver el detalle)
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+
+        <div>
+          <div class="panel-form" style="margin-bottom:18px;">
+            <h3 id="detalle-dia-titulo">📌 Detalle del día seleccionado</h3>
+            <div id="detalle-dia-contenido" style="font-size:14px; color:#475569;">
+              Selecciona cualquier día del calendario para consultar los equipos programados.
+            </div>
+          </div>
+
+          <div id="form-programar-cal" class="panel-form" hidden>
+            <h3>➕ Programar Mantenimiento Preventivo</h3>
+            <form action="/api/calendario" method="POST">
+              <label>Equipo biomédico</label>
+              <select id="select-equipo-cal" name="equipo_clave" required></select>
+              <label>Fecha programada</label>
+              <input type="date" name="fecha_programada" required>
+              <label>Actividad preventiva</label>
+              <input type="text" name="descripcion" placeholder="Ej. Calibración anual y pruebas eléctricas" required>
+              <button type="submit">Agendar en calendario</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Bitácora de Mantenimientos y Certificados PDF -->
+    <section id="seccion-mantenimientos">
+      <h2>🛠️ Bitácora de Mantenimiento y Certificados PDF</h2>
+
+      <div id="panel-form-mantenimiento" hidden style="max-width:520px; margin-bottom:24px;">
+        <div class="panel-form">
+          <h3>Registrar Servicio y Certificado PDF (Transacción)</h3>
+          <form action="/api/mantenimientos" method="POST" enctype="multipart/form-data">
+            <label for="equipo_clave">Equipo biomédico (Titular o Suplente)</label>
+            <select id="equipo_clave" name="equipo_clave" required></select>
+
+            <label for="tipo">Tipo de intervención</label>
+            <select id="tipo" name="tipo" required>
+              <option value="Preventivo">Mantenimiento Preventivo</option>
+              <option value="Correctivo">Mantenimiento Correctivo</option>
+              <option value="Calibracion">Calibración y Pruebas Eléctricas</option>
+            </select>
+
+            <label for="descripcion">Descripción técnica del servicio</label>
+            <input type="text" id="descripcion" name="descripcion" placeholder="Ej. Cambio de batería y prueba de descarga" required>
+
+            <label for="costo_servicio">Costo de refacciones / servicio ($ MXN)</label>
+            <input type="number" step="0.01" id="costo_servicio" name="costo_servicio" value="0.00" required>
+
+            <label for="nuevo_estado">Estado final del equipo</label>
+            <select id="nuevo_estado" name="nuevo_estado">
+              <option value="Operativo">Operativo (Listo para uso clínico)</option>
+              <option value="Mantenimiento">Sigue en Mantenimiento</option>
+              <option value="Baja">Dictamen de Baja</option>
+            </select>
+
+            <label for="certificado_pdf">Certificado técnico / Calibración (.pdf, máx 5 MB)</label>
+            <input type="file" id="certificado_pdf" name="certificado_pdf" accept="application/pdf">
+
+            <button type="submit">Guardar servicio y actualizar equipo</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Equipo</th>
+              <th>Tipo</th>
+              <th>Descripción</th>
+              <th>Ingeniero</th>
+              <th>Costo</th>
+              <th>Fecha (Tijuana)</th>
+              <th>Certificado PDF</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-mantenimientos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Gestión de Altas, Suplencias y Excel -->
+    <section id="seccion-gestion" hidden>
+      <h2>📂 Gestión de Inventario, Suplencias y Excel</h2>
+      <div class="grid-formularios">
+        <div class="panel-form">
+          <h3>Registrar Equipo Individual</h3>
+          <form action="/api/equipos" method="POST">
+            <label>Clave de inventario</label>
+            <input type="text" name="clave" placeholder="Ej. ECG-05" required>
+            <label>Nombre del equipo</label>
+            <input type="text" name="nombre" placeholder="Ej. Electrocardiógrafo" required>
+            <label>Marca y modelo</label>
+            <input type="text" name="marca_modelo" placeholder="Ej. GE MAC 2000" required>
+            <label>Clase de riesgo sanitario</label>
+            <select name="clase_riesgo">
+              <option value="Clase I">Clase I (Bajo riesgo)</option>
+              <option value="Clase II" selected>Clase II (Riesgo moderado)</option>
+              <option value="Clase III">Clase III (Alto riesgo / Soporte vital)</option>
+            </select>
+            <label>Estado inicial</label>
+            <select name="estado">
+              <option value="Operativo">Operativo</option>
+              <option value="Mantenimiento">Mantenimiento</option>
+            </select>
+            <label>Costo de adquisición ($ MXN)</label>
+            <input type="number" step="0.01" name="costo_equipo" value="50000.00" required>
+            <label>Área hospitalaria</label>
+            <select id="select-areas" name="area_id" required></select>
+            <div id="bloque-select-ing-alta" hidden>
+              <label>Ingeniero titular responsable</label>
+              <select id="select-ingenieros-alta" name="ingeniero_responsable_id"></select>
+            </div>
+            <button type="submit">Guardar equipo</button>
+          </form>
+        </div>
+
+        <div class="panel-form">
+          <h3>Carga Masiva y Reporte Excel</h3>
+          <p style="font-size:13.5px; color:#64748b;">Descarga el reporte actual con costos y responsables o sube un libro <code>.xlsx</code> con las columnas: <b>clave, nombre, marca_modelo, clase_riesgo, costo_equipo, area_id</b>.</p>
+          <a href="/api/excel/exportar" class="btn-link" style="margin-bottom:16px;">📥 Descargar Reporte_BioTrack.xlsx</a>
+          <div id="bloque-importar-excel" hidden>
+            <form action="/api/excel/importar" method="POST" enctype="multipart/form-data">
+              <label for="archivo_excel">Importar altas (.xlsx)</label>
+              <input type="file" id="archivo_excel" name="archivo_excel" accept=".xlsx" required>
+              <button type="submit">Importar desde Excel</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="bloque-solo-admin" hidden>
+          <div class="panel-form" style="margin-bottom:20px;">
+            <h3>👨‍🔧 Titular y Suplencia de Emergencia</h3>
+            <p style="font-size:13px; color:#64748b;">Asigna al ingeniero titular o habilita un suplente temporal si el titular no se encuentra.</p>
+            <form action="/api/equipos/asignar-ingeniero" method="POST">
+              <label>Equipo biomédico</label>
+              <select id="select-equipos-asignar" name="clave" required></select>
+              <label>Ingeniero titular</label>
+              <select id="select-ingenieros-titular" name="ingeniero_responsable_id"></select>
+              <label>Ingeniero suplente (permiso temporal)</label>
+              <select id="select-ingenieros-suplente" name="ingeniero_suplente_id"></select>
+              <button type="submit">Guardar asignación</button>
+            </form>
+          </div>
+
+          <div class="panel-form">
+            <h3>Nueva Área Hospitalaria</h3>
+            <form action="/api/areas" method="POST">
+              <label>Nombre del área</label>
+              <input type="text" name="nombre" placeholder="Ej. Imagenología" required>
+              <label>Ubicación / Piso</label>
+              <input type="text" name="piso" placeholder="Ej. Piso 3" required>
+              <button type="submit">Agregar área</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
+
+
+
+
+
+

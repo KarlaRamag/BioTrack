@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>BioTrack — Registro de Personal</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-header">
+      <h1>🏥 BioTrack</h1>
+      <p class="subtitulo">Registro de Personal Clínico e Ingeniería</p>
+    </div>
+    <div class="panel-form">
+      <h3>Nueva Cuenta</h3>
+      <form action="/registrar" method="POST">
+        <label for="nombre_usuario">Nombre de usuario</label>
+        <input type="text" id="nombre_usuario" name="nombre_usuario" maxlength="50" required>
+        <label for="password">Contraseña (mínimo 8 caracteres)</label>
+        <input type="password" id="password" name="password" minlength="8" required>
+        <label for="rol">Perfil operativo</label>
+        <select id="rol" name="rol">
+          <option value="clinico">Personal Clínico (Consulta y reporte de fallas)</option>
+          <option value="ingeniero">Ingeniero Biomédico (Mantenimiento y calibración)</option>
+        </select>
+        <button type="submit">Registrar cuenta</button>
+      </form>
+      <p style="text-align:center; margin-top:16px; font-size:14px;">
+        <a href="/login" style="color:#1d63b8; font-weight:600;">← Volver a Iniciar Sesión</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+
+
+
